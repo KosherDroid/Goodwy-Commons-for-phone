@@ -11,19 +11,23 @@ import com.goodwy.commons.helpers.Converters
 import com.goodwy.commons.helpers.FIRST_CONTACT_ID
 import com.goodwy.commons.helpers.FIRST_GROUP_ID
 import com.goodwy.commons.helpers.getEmptyLocalContact
+import com.goodwy.commons.interfaces.AiNumberDao
 import com.goodwy.commons.interfaces.ContactsDao
 import com.goodwy.commons.interfaces.GroupsDao
+import com.goodwy.commons.models.AiNumber
 import com.goodwy.commons.models.contacts.Group
 import com.goodwy.commons.models.contacts.LocalContact
 import java.util.concurrent.Executors
 
-@Database(entities = [LocalContact::class, Group::class], version = 4, exportSchema = true)
+@Database(entities = [LocalContact::class, Group::class, AiNumber::class], version = 5, exportSchema = true)
 @TypeConverters(Converters::class)
 abstract class ContactsDatabase : RoomDatabase() {
 
     abstract fun ContactsDao(): ContactsDao
 
     abstract fun GroupsDao(): GroupsDao
+
+    abstract fun AiNumberDao(): AiNumberDao
 
     companion object {
         private var db: ContactsDatabase? = null
@@ -42,6 +46,7 @@ abstract class ContactsDatabase : RoomDatabase() {
                             .addMigrations(MIGRATION_1_2)
                             .addMigrations(MIGRATION_2_3)
                             .addMigrations(MIGRATION_3_4)
+                            .addMigrations(MIGRATION_4_5)
                             .build()
                     }
                 }
@@ -92,6 +97,23 @@ abstract class ContactsDatabase : RoomDatabase() {
             override fun migrate(database: SupportSQLiteDatabase) {
                 database.apply {
                     execSQL("ALTER TABLE contacts ADD COLUMN relations TEXT NOT NULL DEFAULT ''")
+                }
+            }
+        }
+
+        private val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.apply {
+                    execSQL("""
+                        CREATE TABLE IF NOT EXISTS ai_numbers (
+                            id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                            number TEXT NOT NULL,
+                            normalizedNumber TEXT NOT NULL,
+                            description TEXT NOT NULL,
+                            addedAt INTEGER NOT NULL,
+                            UNIQUE(normalizedNumber) ON CONFLICT REPLACE
+                        )
+                    """.trimIndent())
                 }
             }
         }

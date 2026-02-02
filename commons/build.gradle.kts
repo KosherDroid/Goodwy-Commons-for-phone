@@ -13,7 +13,7 @@ plugins {
 }
 
 group = "com.github.goodwy.goodwy-commons"
-version = "8.1.0"
+version = "8.1.0-ai-blocking"
 
 val sourcesJar by tasks.registering(Jar::class) {
     archiveClassifier.set("sources")

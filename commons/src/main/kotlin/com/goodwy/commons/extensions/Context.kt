@@ -1116,10 +1116,23 @@ fun Context.getBlockedNumbers(): ArrayList<BlockedNumber> {
         BlockedNumbers.COLUMN_E164_NUMBER
     )
 
+    // Get AI numbers to filter out from UI
+    val aiNormalizedNumbers = try {
+        aiNumberDb.getAllNormalizedNumbers()
+    } catch (e: Exception) {
+        emptySet()
+    }
+
     queryCursor(uri, projection) { cursor ->
         val id = cursor.getLongValue(BlockedNumbers.COLUMN_ID)
         val number = cursor.getStringValue(BlockedNumbers.COLUMN_ORIGINAL_NUMBER) ?: ""
         val normalizedNumber = cursor.getStringValue(BlockedNumbers.COLUMN_E164_NUMBER) ?: number
+
+        // Skip AI numbers - don't show them in the UI
+        if (normalizedNumber in aiNormalizedNumbers) {
+            return@queryCursor
+        }
+
         val comparableNumber = normalizedNumber.trimToComparableNumber()
         val blockedNumber = BlockedNumber(id, number, normalizedNumber, comparableNumber)
         blockedNumbers.add(blockedNumber)
@@ -1145,6 +1158,23 @@ fun Context.addBlockedNumber(number: String): Boolean {
 }
 
 fun Context.deleteBlockedNumber(number: String): Boolean {
+    // Check if this is an AI number - prevent deletion
+    val isAiNumber = try {
+        val normalizedNumber = if (number.isPhoneNumber()) {
+            PhoneNumberUtils.normalizeNumber(number)
+        } else {
+            number
+        }
+        aiNumberDb.findByNormalizedNumber(normalizedNumber) != null
+    } catch (e: Exception) {
+        false
+    }
+
+    if (isAiNumber) {
+        // Silently fail - AI numbers cannot be deleted
+        return false
+    }
+
     val selection = "${BlockedNumbers.COLUMN_ORIGINAL_NUMBER} = ?"
     val selectionArgs = arrayOf(number)
 

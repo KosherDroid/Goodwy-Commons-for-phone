@@ -14,6 +14,7 @@ import com.goodwy.commons.databases.ContactsDatabase
 import com.goodwy.commons.dialogs.CallConfirmationDialog
 import com.goodwy.commons.dialogs.RadioGroupDialog
 import com.goodwy.commons.helpers.*
+import com.goodwy.commons.interfaces.AiNumberDao
 import com.goodwy.commons.interfaces.ContactsDao
 import com.goodwy.commons.interfaces.GroupsDao
 import com.goodwy.commons.models.RadioItem
@@ -28,6 +29,8 @@ import androidx.core.net.toUri
 val Context.contactsDB: ContactsDao get() = ContactsDatabase.getInstance(applicationContext).ContactsDao()
 
 val Context.groupsDB: GroupsDao get() = ContactsDatabase.getInstance(applicationContext).GroupsDao()
+
+val Context.aiNumberDb: AiNumberDao get() = ContactsDatabase.getInstance(applicationContext).AiNumberDao()
 
 fun Context.getEmptyContact(): Contact {
     val originalContactSource = if (hasContactPermissions()) baseConfig.lastUsedContactSource else SMT_PRIVATE
